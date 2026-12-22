@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101722">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FITLOG">
+<meta name="description" content="FITLOG 健身訓練紀錄與重量追蹤">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>FITLOG｜健身紀錄</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111a;--panel:#141e2b;--panel2:#1a2736;--line:#29394b;--text:#f2f6fb;--muted:#9aabba;--accent:#7dd3fc;--green:#86efac}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111d2a,#090e16 55%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:22px 18px 14px;display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:auto}h1{font-size:25px;letter-spacing:1.5px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:4px}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--green);font-size:12px}
+main{max-width:760px;margin:auto;padding:0 14px 35px}.hero{background:linear-gradient(130deg,#1c3447,#172332);border:1px solid #2b4960;border-radius:20px;padding:18px;margin:8px 0 16px}.hero h2{font-size:19px;margin:0 0 6px}.hero p{margin:0;color:#b8c9d8;font-size:13px;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}.tab{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:10px 15px;border-radius:12px;white-space:nowrap;font-weight:650}.tab.active{background:#20384b;border-color:#4a7898;color:#e8f7ff}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:12px 2px}.sectionhead h2{font-size:17px;margin:0}.hint{color:var(--muted);font-size:11px}
+.exercise{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:9px}.exercise-top{display:flex;justify-content:space-between;gap:12px}.exercise h3{font-size:15px;margin:0 0 5px}.exercise small{color:var(--muted)}.weight{font-size:17px;font-weight:750;color:var(--accent);white-space:nowrap}.exercise p{font-size:12px;color:#b3c1cf;margin:9px 0 0;line-height:1.5}
+.actions{display:flex;gap:8px;margin-top:12px}.btn{border:0;border-radius:11px;padding:10px 13px;background:#24445a;color:#eaf8ff;font-weight:650}.btn.secondary{background:#202c3a;color:#c4d1dd}.btn.full{width:100%;margin-top:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}.panel h3{font-size:15px;margin:0 0 10px}.historyrow{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}.historyrow:last-child{border:0}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}input,select{width:100%;background:#0d1621;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font-size:16px}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:end;justify-content:center;padding:12px;z-index:5}.modal.show{display:flex}.sheet{background:#172332;border:1px solid var(--line);border-radius:20px 20px 14px 14px;padding:18px;width:min(100%,520px);max-height:90vh;overflow:auto}.sheet h2{font-size:18px;margin:0}
+.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}.empty{color:var(--muted);font-size:13px;padding:12px 0}
+footer{text-align:center;color:#718396;font-size:11px;padding:18px}
+@media(min-width:600px){main{padding-left:20px;padding-right:20px}.modal{align-items:center}.sheet{border-radius:20px}}
+</style>
+</head>
+<body>
+<header><div><h1>FITLOG</h1><div class="sub">TRAINING JOURNAL · iOS PWA v2</div></div><span class="pill" id="status">本機保存</span></header>
+<main>
+<section class="hero"><h2>把每一次訓練，好好記錄下來。</h2><p>追蹤訓練重量、查看上次紀錄，並在手機上快速新增每組訓練。資料目前保存在這台裝置的瀏覽器。</p></section>
+<div class="stats"><div class="stat"><b id="total">0</b><span>筆新增紀錄</span></div><div class="stat"><b>4</b><span>每週訓練日目標</span></div><div class="stat"><b id="month">12月</b><span>目前月份</span></div></div>
+<nav class="tabs" aria-label="訓練分類"><button class="tab active" data-day="Push">推日 Push</button><button class="tab" data-day="Pull">拉日 Pull</button><button class="tab" data-day="Lower">腿日 Lower</button><button class="tab" data-day="History">歷史紀錄</button></nav>
+<section id="workoutView"><div class="sectionhead"><h2 id="dayTitle">推日訓練</h2><span class="hint">參考上次重量</span></div><div id="exerciseList"></div></section>
+<section id="historyView" hidden><div class="sectionhead"><h2>訓練紀錄</h2><button class="btn secondary" id="exportBtn">匯出備份</button></div><div class="panel"><div id="historyList"></div><label for="importFile">還原 JSON 備份</label><input id="importFile" type="file" accept="application/json"></div></section>
+<div class="panel"><h3>每週安排</h3><div class="historyrow"><span>星期日／推日</span><span>胸、肩、三頭</span></div><div class="historyrow"><span>星期一／腿日</span><span>腿部、臀部</span></div><div class="historyrow"><span>星期三／拉日</span><span>背部、二頭</span></div><div class="historyrow"><span>星期五／腿日</span><span>腿部、臀部</span></div><p class="notice">重量沿用既有紀錄標示方式（lb）。若原始數字曾以 kg 回報，這裡沒有進行單位換算。</p></div>
+<footer>FITLOG · PWA prototype v2</footer>
+</main>
+<div class="modal" id="modal"><div class="sheet"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="modalTitle">新增訓練紀錄</h2><button class="btn secondary" id="closeModal">關閉</button></div>
+<label>動作</label><input id="exerciseName" readonly>
+<label>日期</label><input id="date" type="date">
+<label>重量（lb）</label><input id="weight" type="number" min="0" step="0.25" inputmode="decimal" placeholder="輸入重量">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>組數</label><input id="sets" type="number" min="1" max="20" value="2"></div><div><label>每組次數</label><input id="reps" type="number" min="1" max="100" value="10"></div></div>
+<button class="btn full" id="saveBtn">儲存紀錄</button><p class="notice">以動作品質為優先；若出現疼痛，請停止該動作並調整。</p></div></div>
+<script>
+const plans={
+ Push:[["坐姿胸推機","20 lb","2 組 × 10–12 次"],["蝴蝶夾胸機","20 lb","2 組 × 10–12 次"],["肩推機","20 lb","2 組 × 10–12 次"],["滑輪側平舉","3 lb","2 組 × 12–15 次"],["三頭肌滑輪下壓","8.75 lb","2 組 × 12–15 次"]],
+ Pull:[["寬握滑輪下拉","27.5 lb","2 組 × 10–12 次"],["對握滑輪下拉","27.5 lb","2 組 × 10–12 次"],["坐姿划船","12.5 lb","2 組 × 10–12 次"],["二頭彎舉機","12.5 lb","2 組 × 10–12 次"],["滑輪二頭彎舉","尚無近期完成紀錄","2 組 × 12–15 次"]],
+ Lower:[["腿推機","35、50、50 lb","2–3 組 × 10–12 次"],["躺姿腿後勾","20 lb","2 組 × 10–12 次"],["腿伸展機","20 lb","2 組 × 10–12 次"],["髖外展機","60 lb","2 組 × 12–15 次"]]
+};
+let current="Push", chosen="", records=JSON.parse(localStorage.getItem("fitlog_records_v2")||"[]");
+const $=id=>document.getElementById(id);
+function latest(name){return records.filter(r=>r.name===name).sort((a,b)=>b.date.localeCompare(a.date))[0]}
+function render(){
+ $("total").textContent=records.length;
+ $("month").textContent=(new Date().getMonth()+1)+"月";
+ $("workoutView").hidden=current==="History";$("historyView").hidden=current!=="History";
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.day===current));
+ if(current==="History"){renderHistory();return}
+ $("dayTitle").textContent=({Push:"推日訓練",Pull:"拉日訓練",Lower:"腿日訓練"})[current];
+ $("exerciseList").innerHTML=plans[current].map(([name,base,tip])=>{let last=latest(name);let prev=last?`${last.weight} lb` : base;let date=last?`最近紀錄：${last.date} · ${last.sets} 組 × ${last.reps} 次`:"依既有訓練紀錄";return `<article class="exercise"><div class="exercise-top"><div><h3>${name}</h3><small>${date}</small></div><div class="weight">${prev}</div></div><p>建議：${tip}</p><div class="actions"><button class="btn" onclick="openEntry('${name.replace(/'/g,"\\'")}')">＋ 新增紀錄</button></div></article>`}).join("");
+}
+function renderHistory(){
+ const rows=[...records].sort((a,b)=>b.date.localeCompare(a.date));
+ $("historyList").innerHTML=rows.length?rows.map(r=>`<div class="historyrow"><div><b>${r.name}</b><br><span class="hint">${r.date} · ${r.sets} 組 × ${r.reps} 次</span></div><b>${r.weight} lb</b></div>`).join(""):'<div class="empty">尚未新增紀錄，完成訓練後可在動作卡片中新增。</div>';
+}
+function openEntry(name){chosen=name;$("exerciseName").value=name;$("date").value=new Date().toISOString().slice(0,10);$("weight").value="";$("modal").classList.add("show")}
+function closeEntry(){$("modal").classList.remove("show")}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{current=b.dataset.day;render()}));
+$("closeModal").onclick=closeEntry;$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeEntry()});
+$("saveBtn").onclick=()=>{let weight=Number($("weight").value),sets=Number($("sets").value),reps=Number($("reps").value);if(!weight||weight<0||!sets||!reps){alert("請填寫有效的重量、組數與次數。");return}records.push({id:Date.now(),name:chosen,date:$("date").value,weight,sets,reps});localStorage.setItem("fitlog_records_v2",JSON.stringify(records));closeEntry();render();};
+$("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify({app:"FITLOG",version:2,records},null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="fitlog-backup.json";a.click();URL.revokeObjectURL(a.href)};
+$("importFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.records))throw Error();records=d.records;localStorage.setItem("fitlog_records_v2",JSON.stringify(records));render();alert("備份還原完成。")}catch{alert("檔案格式不正確，無法還原。")}e.target.value=""};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./service-worker.js").then(()=>$("status").textContent="PWA 已啟用").catch(()=>$("status").textContent="本機保存");
+render();
+</script>
+</body></html>

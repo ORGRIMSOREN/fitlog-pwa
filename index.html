@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>FITLOG｜健身紀錄</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b111a;--panel:#141e2b;--panel2:#1a2736;--line:#29394b;--text:#f2f6fb;--muted:#9aabba;--accent:#7dd3fc;--green:#86efac;--warn:#fcd34d}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111d2a,#090e16 55%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -31,6 +32,12 @@ label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}input,se
 .summary-metric{background:#0d1621;border:1px solid var(--line);border-radius:12px;padding:12px}.summary-metric b{font-size:19px;display:block}.summary-metric span{font-size:11px;color:var(--muted)}
 footer{text-align:center;color:#718396;font-size:11px;padding:18px}
 [hidden]{display:none!important}
+#weightChartWrap{margin-top:10px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.compare-card{background:#0d1621;border:1px solid var(--line);border-radius:12px;padding:12px}
+.compare-card h4{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.compare-card b{font-size:16px;display:block;margin-top:4px}
+.compare-diff{grid-column:1/-1;text-align:center;padding:10px;color:var(--accent);font-weight:650}
 @media(min-width:600px){main{padding-left:20px;padding-right:20px}}
 </style>
 </head>
@@ -39,7 +46,13 @@ footer{text-align:center;color:#718396;font-size:11px;padding:18px}
 <main>
 <section class="hero"><h2 id="cycleHeadline">今天輪到：推日 Push</h2><p>採循環式排程，完成一次才會進到下一個階段，不綁定星期幾。依課表逐項完成訓練，逐組記錄重量與次數。</p></section>
 <div class="stats"><div class="stat"><b id="total">0</b><span>訓練動作紀錄</span></div><div class="stat"><b id="weekCount">0</b><span>本週訓練日</span></div><div class="stat"><b id="cyclePos">1/3</b><span>循環進度</span></div></div>
-<nav class="tabs" aria-label="訓練分類"><button class="tab" data-day="Push">推日 Push</button><button class="tab" data-day="Pull">拉日 Pull</button><button class="tab" data-day="Lower">腿日 Lower</button><button class="tab" data-day="History">歷史紀錄</button></nav>
+<nav class="tabs" aria-label="訓練分類">
+  <button class="tab" data-day="Push">推日 Push</button>
+  <button class="tab" data-day="Pull">拉日 Pull</button>
+  <button class="tab" data-day="Lower">腿日 Lower</button>
+  <button class="tab" data-day="Analysis">數據分析</button>
+  <button class="tab" data-day="History">歷史紀錄</button>
+</nav>
 <section id="workoutView">
   <div class="sectionhead"><h2 id="dayTitle">推日訓練</h2><span class="hint">參考上次重量</span></div>
   <button class="btn full" id="startBtn">▶ 開始本次訓練</button>
@@ -75,26 +88,72 @@ footer{text-align:center;color:#718396;font-size:11px;padding:18px}
     <button class="btn full" id="backHomeBtn">返回課表</button>
   </div>
 </section>
+<section id="analysisView" hidden>
+  <div class="sectionhead"><h2>數據分析</h2><span class="hint">資料需累積後才有參考價值</span></div>
+
+  <div class="panel">
+    <h3>本月訓練統計</h3>
+    <div class="stats" id="monthStats">
+      <div class="stat"><b id="monthTotal">0</b><span>本月訓練次數</span></div>
+      <div class="stat"><b id="monthPush">0</b><span>推日次數</span></div>
+      <div class="stat"><b id="monthPull">0</b><span>拉日次數</span></div>
+    </div>
+    <canvas id="monthChart" height="160"></canvas>
+  </div>
+
+  <div class="panel">
+    <h3>肌群訓練頻率（累計全部）</h3>
+    <canvas id="frequencyChart" height="160"></canvas>
+  </div>
+
+  <div class="panel">
+    <h3>動作重量變化</h3>
+    <label for="exerciseSelect">選擇動作</label>
+    <select id="exerciseSelect"></select>
+    <div id="weightChartWrap">
+      <canvas id="weightChart" height="200"></canvas>
+    </div>
+    <p class="empty" id="weightChartEmpty" hidden>這個動作的紀錄少於 3 次，暫時無法繪製有意義的趨勢圖，請持續累積紀錄。</p>
+  </div>
+
+  <div class="panel">
+    <h3>歷史紀錄比較</h3>
+    <label for="rangeAStart">區間 A 開始日期</label>
+    <input type="date" id="rangeAStart">
+    <label for="rangeAEnd">區間 A 結束日期</label>
+    <input type="date" id="rangeAEnd">
+    <label for="rangeBStart">區間 B 開始日期</label>
+    <input type="date" id="rangeBStart">
+    <label for="rangeBEnd">區間 B 結束日期</label>
+    <input type="date" id="rangeBEnd">
+    <button class="btn full" id="compareBtn">比較兩個區間</button>
+    <div id="compareResult"></div>
+  </div>
+
+  <p class="notice">以上統計僅供個人訓練參考，不構成醫療或專業訓練建議；若有不適請諮詢專業人員。</p>
+</section>
 <section id="historyView" hidden><div class="sectionhead"><h2>訓練紀錄</h2><button class="btn secondary" id="exportBtn">匯出備份</button></div><div class="panel"><div id="historyList"></div><label for="importFile">還原 JSON 備份</label><input id="importFile" type="file" accept="application/json"></div></section>
 <div class="panel" id="schedulePanel"><h3>循環式排程說明</h3><div class="historyrow"><span>排序</span><span>推 → 拉 → 腿 → 推 → …</span></div><div class="historyrow"><span>進度判定</span><span>完成一次訓練才解鎖下一階段</span></div><p class="notice">不綁定星期幾，你可依自己的時間彈性安排，只要照順序完成即可。重量沿用既有紀錄標示方式（lb）。舊資料會保留，不會自動換算單位。</p></div>
-<footer>FITLOG · PWA v4（循環式排程）</footer>
+<footer>FITLOG · PWA v4（循環式排程 + 數據分析）</footer>
 </main>
 <script>
 const CYCLE_ORDER=["Push","Pull","Lower"];
 const DAY_LABEL={Push:"推日 Push",Pull:"拉日 Pull",Lower:"腿日 Lower"};
+const DAY_COLOR={Push:"#7dd3fc",Pull:"#86efac",Lower:"#fcd34d"};
 const plans={
  Push:[["坐姿胸推機","20 lb","建議 2 組 × 10–12 次"],["蝴蝶夾胸機","20 lb","建議 2 組 × 10–12 次"],["肩推機","20 lb","建議 2 組 × 10–12 次"],["滑輪側平舉","3 lb","建議 2 組 × 12–15 次"],["三頭肌滑輪下壓","8.75 lb","建議 2 組 × 12–15 次"]],
  Pull:[["寬握滑輪下拉","27.5 lb","建議 2 組 × 10–12 次"],["對握滑輪下拉","27.5 lb","建議 2 組 × 10–12 次"],["坐姿划船","12.5 lb","建議 2 組 × 10–12 次"],["二頭彎舉機","12.5 lb","建議 2 組 × 10–12 次"],["滑輪二頭彎舉","尚無近期完成紀錄","建議 2 組 × 12–15 次"]],
  Lower:[["腿推機","35、50、50 lb","建議 2–3 組 × 10–12 次"],["躺姿腿後勾","20 lb","建議 2 組 × 10–12 次"],["腿伸展機","20 lb","建議 2 組 × 10–12 次"],["髖外展機","60 lb","建議 2 組 × 12–15 次"]]
 };
 const $=id=>document.getElementById(id);
-const RECORDS_KEY="fitlog_records_v2"; // 沿用 v3 的 key，保留歷史資料
+const RECORDS_KEY="fitlog_records_v2";
 const CYCLE_KEY="fitlog_cycle_v4";
 const DRAFT_KEY="fitlog_draft_v4";
 
 let records=loadRecords();
-let current=null;   // 目前畫面顯示分頁；null 表示依循環自動決定
+let current=null;
 let session=null;
+let monthChartInstance=null, freqChartInstance=null, weightChartInstance=null;
 
 function loadRecords(){ try{ const d=JSON.parse(localStorage.getItem(RECORDS_KEY)||"[]"); return Array.isArray(d)?d:[] }catch{ return [] } }
 function persistRecords(){ try{ localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); return true }catch(e){ alert("儲存失敗，可能是裝置儲存空間不足。請先匯出備份。"); return false } }
@@ -112,6 +171,8 @@ function localDateString(d=new Date()){
   const tzOffset = d.getTimezoneOffset()*60000;
   return new Date(d.getTime() - tzOffset).toISOString().slice(0,10);
 }
+
+function getMonthKey(dateStr){ return dateStr ? dateStr.slice(0,7) : null; }
 
 function latest(name){ return records.filter(r=>r.name===name).sort((a,b)=>(b.date||"").localeCompare(a.date||""))[0] }
 
@@ -140,8 +201,9 @@ function showScreen(which){
   $("workoutView").hidden = which!=="workout";
   $("guideView").hidden = which!=="guide";
   $("summaryView").hidden = which!=="summary";
+  $("analysisView").hidden = which!=="analysis";
   $("historyView").hidden = which!=="history";
-  $("schedulePanel").hidden = which==="guide" || which==="summary" || which==="history";
+  $("schedulePanel").hidden = which==="guide" || which==="summary" || which==="history" || which==="analysis";
 }
 
 function render(){
@@ -151,9 +213,12 @@ function render(){
   $("cyclePos").textContent = `${idx+1}/3`;
   $("cycleHeadline").textContent = `今天輪到：${DAY_LABEL[getTodayPlan()]}`;
 
-  if(current==="History"){ renderHistory(); return }
-  const day = current || getTodayPlan();
+  if(current==="History"){ showScreen("history"); renderHistory(); return }
+  if(current==="Analysis"){ showScreen("analysis"); renderAnalysis(); return }
+
+  const day = (current && CYCLE_ORDER.includes(current)) ? current : getTodayPlan();
   setActiveDay(day);
+  showScreen("workout");
   $("dayTitle").textContent = DAY_LABEL[day];
 
   const list = $("exerciseList");
@@ -178,7 +243,7 @@ function render(){
 }
 
 function startWorkout(){
-  const day = current || getTodayPlan();
+  const day = (current && CYCLE_ORDER.includes(current)) ? current : getTodayPlan();
   session = {
     day,
     index: 0,
@@ -277,10 +342,9 @@ function finishWorkout(){
   const list=$("summaryList"); clearChildren(list);
   done.forEach(i=>{
     const row=document.createElement("div"); row.className="historyrow";
-    const left=document.createElement("span");
-    left.textContent = i.name;
-    const hint=document.createElement("div"); hint.className="hint"; hint.textContent=`${i.completedSets.length} 組`;
-    const wrapper=document.createElement("div"); wrapper.appendChild(document.createTextNode(i.name)); wrapper.appendChild(document.createElement("br")); 
+    const wrapper=document.createElement("div");
+    wrapper.appendChild(document.createTextNode(i.name));
+    wrapper.appendChild(document.createElement("br"));
     const hintSpan=document.createElement("span"); hintSpan.className="hint"; hintSpan.textContent=`${i.completedSets.length} 組`;
     wrapper.appendChild(hintSpan);
     const b=document.createElement("b"); b.textContent = i.completedSets.map(s=>`${s.weight}×${s.reps}`).join(" / ");
@@ -291,7 +355,7 @@ function finishWorkout(){
   advanceCycle();
   clearDraft();
   session=null;
-  current=null; // 回到依循環自動決定
+  current=null;
   showScreen("summary");
   render();
 }
@@ -345,9 +409,200 @@ async function importBackup(e){
   }
 }
 
+// ===== 數據分析模組 =====
+
+function renderAnalysis(){
+  renderMonthStats();
+  renderFrequencyChart();
+  populateExerciseSelect();
+  renderWeightChart();
+}
+
+function renderMonthStats(){
+  const thisMonth = getMonthKey(localDateString());
+  const thisMonthRecords = records.filter(r => getMonthKey(r.date) === thisMonth);
+
+  $("monthTotal").textContent = new Set(thisMonthRecords.map(r=>r.workoutId).filter(Boolean)).size;
+  $("monthPush").textContent = new Set(thisMonthRecords.filter(r=>r.day==="Push").map(r=>r.workoutId)).size;
+  $("monthPull").textContent = new Set(thisMonthRecords.filter(r=>r.day==="Pull").map(r=>r.workoutId)).size;
+
+  const months = [];
+  const now = new Date();
+  for(let i=5;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);
+  }
+  const counts = months.map(m=>{
+    const ids = new Set(records.filter(r=>getMonthKey(r.date)===m && r.workoutId).map(r=>r.workoutId));
+    return ids.size;
+  });
+
+  const ctx = document.getElementById("monthChart");
+  if(monthChartInstance) monthChartInstance.destroy();
+  if(typeof Chart === "undefined"){
+    const c2d = ctx.getContext("2d");
+    c2d.fillStyle = "#9aabba";
+    c2d.fillText("圖表元件載入失敗，請確認網路連線", 10, 20);
+    return;
+  }
+  monthChartInstance = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: months,
+      datasets: [{ label:"訓練次數", data:counts, backgroundColor:"#7dd3fc" }]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ ticks:{ color:"#9aabba" } },
+        y:{ beginAtZero:true, ticks:{ precision:0, color:"#9aabba" } }
+      }
+    }
+  });
+}
+
+function renderFrequencyChart(){
+  const counts = { Push:0, Pull:0, Lower:0 };
+  const seen = new Set();
+  records.forEach(r=>{
+    if(r.workoutId && !seen.has(r.workoutId+r.day)){
+      seen.add(r.workoutId+r.day);
+      if(counts[r.day] !== undefined) counts[r.day]++;
+    }
+  });
+
+  const ctx = document.getElementById("frequencyChart");
+  if(freqChartInstance) freqChartInstance.destroy();
+  if(typeof Chart === "undefined") return;
+  freqChartInstance = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["推日 Push","拉日 Pull","腿日 Lower"],
+      datasets: [{ data:[counts.Push, counts.Pull, counts.Lower], backgroundColor:[DAY_COLOR.Push, DAY_COLOR.Pull, DAY_COLOR.Lower] }]
+    },
+    options: { responsive:true, plugins:{ legend:{ position:"bottom", labels:{color:"#c4d1dd"} } } }
+  });
+}
+
+function populateExerciseSelect(){
+  const select = $("exerciseSelect");
+  const prevValue = select.value;
+  clearChildren(select);
+  const allNames = [...new Set(Object.values(plans).flat().map(p=>p[0]))];
+  allNames.forEach(name=>{
+    const opt = document.createElement("option");
+    opt.value = name; opt.textContent = name;
+    select.appendChild(opt);
+  });
+  if(allNames.includes(prevValue)) select.value = prevValue;
+  select.onchange = renderWeightChart;
+}
+
+function renderWeightChart(){
+  const name = $("exerciseSelect").value;
+  if(!name) return;
+
+  const history = records
+    .filter(r=>r.name===name && Array.isArray(r.setDetails) && r.setDetails.length)
+    .sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+
+  const wrap = $("weightChartWrap");
+  const empty = $("weightChartEmpty");
+
+  if(history.length < 3){
+    wrap.hidden = true;
+    empty.hidden = false;
+    return;
+  }
+  wrap.hidden = false;
+  empty.hidden = true;
+
+  const labels = history.map(r=>r.date);
+  const maxWeights = history.map(r=>Math.max(...r.setDetails.map(s=>s.weight)));
+
+  const ctx = document.getElementById("weightChart");
+  if(weightChartInstance) weightChartInstance.destroy();
+  if(typeof Chart === "undefined") return;
+  weightChartInstance = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: `${name}（最高單組重量 lb）`,
+        data: maxWeights,
+        borderColor: "#7dd3fc",
+        backgroundColor: "rgba(125,211,252,.15)",
+        tension: .25,
+        fill: true,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{ labels:{ color:"#c4d1dd" } } },
+      scales:{
+        x:{ ticks:{ color:"#9aabba" } },
+        y:{ beginAtZero:false, ticks:{ color:"#9aabba" } }
+      }
+    }
+  });
+}
+
+function sumVolumeInRange(start, end){
+  if(!start || !end) return null;
+  const filtered = records.filter(r => r.date && r.date >= start && r.date <= end && Array.isArray(r.setDetails));
+  const workoutIds = new Set(filtered.map(r=>r.workoutId));
+  const volume = filtered.reduce((sum, r) => sum + r.setDetails.reduce((s2,set)=>s2+set.weight*set.reps, 0), 0);
+  return { workouts: workoutIds.size, volume: Math.round(volume), records: filtered.length };
+}
+
+function compareRanges(){
+  const aStart = $("rangeAStart").value, aEnd = $("rangeAEnd").value;
+  const bStart = $("rangeBStart").value, bEnd = $("rangeBEnd").value;
+
+  if(!aStart || !aEnd || !bStart || !bEnd){
+    alert("請完整選擇兩個區間的開始與結束日期。");
+    return;
+  }
+  if(aStart > aEnd || bStart > bEnd){
+    alert("開始日期不能晚於結束日期，請重新選擇。");
+    return;
+  }
+
+  const a = sumVolumeInRange(aStart, aEnd);
+  const b = sumVolumeInRange(bStart, bEnd);
+  const diff = b.volume - a.volume;
+  const diffText = diff === 0 ? "持平" : (diff > 0 ? `增加 ${diff.toLocaleString()} lb` : `減少 ${Math.abs(diff).toLocaleString()} lb`);
+
+  const result = $("compareResult");
+  clearChildren(result);
+
+  const grid = document.createElement("div"); grid.className = "compare-grid";
+
+  const cardA = document.createElement("div"); cardA.className = "compare-card";
+  const h4A = document.createElement("h4"); h4A.textContent = `區間 A（${aStart} ~ ${aEnd}）`;
+  const bA = document.createElement("b"); bA.textContent = `${a.workouts} 次訓練 · ${a.volume.toLocaleString()} lb 總量`;
+  cardA.appendChild(h4A); cardA.appendChild(bA);
+
+  const cardB = document.createElement("div"); cardB.className = "compare-card";
+  const h4B = document.createElement("h4"); h4B.textContent = `區間 B（${bStart} ~ ${bEnd}）`;
+  const bB = document.createElement("b"); bB.textContent = `${b.workouts} 次訓練 · ${b.volume.toLocaleString()} lb 總量`;
+  cardB.appendChild(h4B); cardB.appendChild(bB);
+
+  const diffCard = document.createElement("div"); diffCard.className = "compare-diff";
+  diffCard.textContent = `總訓練量變化：${diffText}`;
+
+  grid.appendChild(cardA); grid.appendChild(cardB); grid.appendChild(diffCard);
+  result.appendChild(grid);
+}
+
+// ===== 事件綁定 =====
+
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click", ()=>{
-  if(b.dataset.day==="History"){ current="History"; showScreen("history"); renderHistory(); }
-  else { current=b.dataset.day; showScreen("workout"); render(); }
+  if(b.dataset.day==="History"){ current="History"; render(); }
+  else if(b.dataset.day==="Analysis"){ current="Analysis"; render(); }
+  else { current=b.dataset.day; render(); }
 }));
 
 $("startBtn").onclick = startWorkout;
@@ -357,12 +612,13 @@ $("prevBtn").onclick = previousExercise;
 $("quitBtn").onclick = ()=>{
   saveDraft();
   session=null;
-  showScreen("workout");
+  current=null;
   render();
 };
-$("backHomeBtn").onclick = ()=>{ showScreen("workout"); render(); };
+$("backHomeBtn").onclick = ()=>{ current=null; render(); };
 $("exportBtn").onclick = exportBackup;
 $("importFile").onchange = importBackup;
+$("compareBtn").onclick = compareRanges;
 
 // 偵測未完成草稿
 const draft = loadDraft();
